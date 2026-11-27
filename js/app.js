@@ -1,4 +1,4 @@
-import { Net, uid, online, shrinkImage } from "./net.js";
+import { Net, uid, online, serverConfigured, setLocalMode, shrinkImage } from "./net.js";
 import { Board, SCENE_ID, DEFAULT_SCENE } from "./board.js";
 import { Sheets } from "./sheets.js";
 import { Chat } from "./chat.js";
@@ -32,7 +32,16 @@ class App {
   _lobby() {
     const { sala, mestre } = parseHash();
     $("#name").value = this.me.name;
-    $("#mode-note").textContent = online ? "Servidor online configurado." : "Modo local (sem servidor): só funciona em abas deste navegador. Veja o README para colocar online.";
+    const modeNote = () => {
+      $("#mode-note").textContent = online
+        ? "Online: seus amigos entram pelo link de convite."
+        : "Modo local: sem servidor e sem internet. Tudo fica salvo só neste navegador, e os amigos não conseguem entrar.";
+      $("#local-mode").checked = !online;
+      $("#local-box").hidden = !serverConfigured;
+    };
+    modeNote();
+    $("#local-mode").onchange = (e) => { setLocalMode(e.target.checked); $("#lobby-error").textContent = ""; $("#go-local").hidden = true; modeNote(); };
+    $("#go-local").onclick = () => { setLocalMode(true); modeNote(); $("#go-local").hidden = true; $("#lobby-error").textContent = "Modo local ligado. Agora clique em Criar mesa."; };
     if (sala) { $("#join-code").value = sala; $("#join-box").classList.add("focus"); }
     const needName = () => {
       const n = $("#name").value.trim();
@@ -63,12 +72,16 @@ class App {
     this.room = code;
     this.net = new Net(code);
     try { await this.net.connect(); }
-    catch (err) { $("#lobby-error").textContent = err.message; $("#join").disabled = $("#create").disabled = false; return; }
+    catch (err) {
+      $("#lobby-error").textContent = err.message;
+      $("#go-local").hidden = !online;
+      $("#join").disabled = $("#create").disabled = false; return;
+    }
 
     if (creating) await this.net.put({ id: SCENE_ID, kind: "scene", data: { ...DEFAULT_SCENE, gmKey, gmName: this.me.name, created: Date.now() } });
     const scene = this.net.get(SCENE_ID);
     if (!scene) {
-      $("#lobby-error").textContent = "Mesa não encontrada. Confira o código.";
+      $("#lobby-error").textContent = online ? "Mesa não encontrada. Confira o código." : "Essa mesa não existe neste navegador. No modo local, crie uma mesa nova (as mesas online ficam no servidor).";
       $("#join").disabled = $("#create").disabled = false; return;
     }
     this.gmKey = gmKey;

@@ -231,3 +231,6 @@ td { padding: 2px 3px; }
 .note-item.error { border-left-color: #e5484d; } .note-item.info { border-left-color: var(--san); }
 @keyframes noteIn { from { opacity: 0; transform: translateY(-6px); } }
 .help { left: 64px; }
+
+.local-box { margin-top: 10px; }
+#go-local { margin-bottom: 4px; }

@@ -3,7 +3,19 @@
 // Modo online: Supabase (tabela `entities` + Realtime). Modo local: BroadcastChannel + localStorage.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, STORAGE_BUCKET } from "./config.js";
 
-export const online = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+// Servidor configurado em config.js. Mesmo com ele configurado, dá para jogar em modo local
+// (sem internet/servidor): marcando a opção no lobby ou abrindo o site com ?local no fim do link.
+export const serverConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+const LOCAL_KEY = "mesa-modo-local";
+function wantLocal() {
+  try { return new URLSearchParams(location.search).has("local") || localStorage.getItem(LOCAL_KEY) === "1"; }
+  catch { return false; }
+}
+export let online = serverConfigured && !wantLocal();
+export function setLocalMode(on) {
+  try { on ? localStorage.setItem(LOCAL_KEY, "1") : localStorage.removeItem(LOCAL_KEY); } catch {}
+  online = serverConfigured && !on;
+}
 
 export function uid(n = 10) {
   const a = "abcdefghijkmnpqrstuvwxyz23456789";
@@ -67,6 +79,15 @@ export class Net {
 
   // ---------- modo Supabase ----------
   async _connectSupabase() {
+    let timer;
+    const limite = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error("O servidor (Supabase) não respondeu.")), 10000); });
+    try { await Promise.race([this._connectSupabaseInner(), limite]); }
+    catch (err) {
+      const msg = String(err?.message || err);
+      throw new Error(/fetch|network|não respondeu|Load failed/i.test(msg) ? "Não consegui falar com o servidor (Supabase). Ele pode estar pausado ou fora do ar." : msg);
+    } finally { clearTimeout(timer); }
+  }
+  async _connectSupabaseInner() {
     const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
     this.sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const { data, error } = await this.sb.from("entities").select("id,kind,data").eq("room", this.room);

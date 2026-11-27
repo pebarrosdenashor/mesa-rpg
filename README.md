@@ -46,6 +46,11 @@ O que a ponte cobre: jogador e grupo, metadados da sala e da cena, mensagens ent
 
 > Sem o passo 1, o app funciona em **modo local**: dá para testar abrindo duas abas no mesmo navegador, mas os amigos não conseguem entrar.
 
+### Jogar sem servidor (modo local)
+
+Se o Supabase estiver fora do ar (no plano gratuito ele pausa projetos parados por uma semana), marque **"Jogar sem servidor (modo local)"** no lobby, ou clique em **"Entrar sem servidor"** quando aparecer o erro de conexão. Também dá para abrir o site com `?local` no fim do link. No modo local tudo fica salvo só no seu navegador e os amigos não conseguem entrar; as mesas criadas online continuam no servidor e voltam quando ele voltar.
+
+
 ## Como usar
 
 - **Mestre**: digite seu nome → *Criar mesa* → *Convidar* (copia o link) → mande para os jogadores. Use *Mapa* para subir a imagem e *Cena* para ajustar o grid.

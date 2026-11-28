@@ -234,3 +234,21 @@ td { padding: 2px 3px; }
 
 .local-box { margin-top: 10px; }
 #go-local { margin-bottom: 4px; }
+
+/* painel de extensões */
+.ext-panel { left: 64px; width: min(520px, calc(100% - 80px)); max-height: calc(100% - 20px); overflow-y: auto; z-index: 40; }
+.ext-head { display: flex; justify-content: space-between; align-items: center; }
+.ext-panel .hint { margin: 0; font-size: 12px; color: var(--muted); }
+.ext-panel .ext-row { display: grid; grid-template-columns: 24px 1fr auto auto auto; gap: 8px; padding: 8px; align-items: center; }
+.ext-panel .ext-row img, .ext-panel .ext-row .dot { width: 24px; height: 24px; }
+.ext-row.off { opacity: .55; }
+.ext-txt { min-width: 0; display: grid; }
+.ext-txt b { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ext-txt small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ext-row.err .ext-txt small { color: #ff9a9a; }
+.sw { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--muted); cursor: pointer; }
+.sw input { width: 16px; height: 16px; }
+.sw input:disabled + span { opacity: .4; }
+.ext-ord { display: flex; gap: 2px; }
+.dock-btn .lock { position: absolute; bottom: -4px; right: -4px; font-style: normal; font-size: 10px; background: var(--panel); border-radius: 99px; padding: 1px 2px; }
+@media (max-width: 560px) { .ext-panel .ext-row { grid-template-columns: 24px 1fr auto auto; } .ext-ord { grid-column: 2 / -1; justify-content: end; } }

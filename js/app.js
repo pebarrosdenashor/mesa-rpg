@@ -2,7 +2,7 @@ import { Net, uid, online, serverConfigured, setLocalMode, shrinkImage } from ".
 import { Board, SCENE_ID, DEFAULT_SCENE } from "./board.js";
 import { Sheets } from "./sheets.js";
 import { Chat } from "./chat.js";
-import { ObrHost, DEFAULT_EXTENSIONS } from "./obr-host.js";
+import { ObrHost } from "./obr-host.js";
 import { Dock } from "./dock.js";
 
 const $ = (s) => document.querySelector(s);
@@ -141,7 +141,9 @@ class App {
     $("#gm-link").onclick = () => this._copy(`${location.origin}${location.pathname}#sala=${this.room}&mestre=${this.gmKey}`, "Link de mestre copiado. Não compartilhe com jogadores!");
     $("#add-token").onclick = () => this.addToken({});
     $("#map-file").onchange = (e) => this._uploadMap(e.target.files[0]);
-    $("#scene-btn").onclick = () => { $("#scene-panel").hidden = !$("#scene-panel").hidden; this._renderScenePanel(); this.renderExtManager(); };
+    $("#scene-btn").onclick = () => { $("#scene-panel").hidden = !$("#scene-panel").hidden; $("#ext-panel").hidden = true; this._renderScenePanel(); };
+    $("#ext-btn").onclick = () => { $("#ext-panel").hidden = !$("#ext-panel").hidden; $("#scene-panel").hidden = true; this.renderExtManager(); };
+    $("#ext-panel-close").onclick = () => { $("#ext-panel").hidden = true; };
     $("#scene-panel").addEventListener("input", (e) => this._sceneInput(e));
     document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
       document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
@@ -154,7 +156,7 @@ class App {
     $("#me-name").textContent = this.me.name;
     $("#ext-add").onclick = () => this.addExtension();
     $("#ext-url").addEventListener("keydown", (e) => { if (e.key === "Enter") this.addExtension(); });
-    $("#ext-reset").onclick = () => this.dock.saveUrls([...DEFAULT_EXTENSIONS]);
+
     document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#ctx-menu")) this.hideMenu(); });
   }
 
@@ -231,27 +233,33 @@ class App {
 
   // ------------- gerenciador de extensões (mestre) -------------
   renderExtManager() {
-    const box = $("#ext-list"); if (!box) return;
-    const urls = this.dock.urls();
-    box.innerHTML = urls.map((u, i) => {
-      const ext = this.dock.exts.get(u);
-      const name = ext?.name || u.replace(/^https?:\/\//, "");
-      return `<div class="ext-row${ext?.error ? " err" : ""}" title="${u.replace(/"/g, "&quot;")}">
-        ${ext?.icon ? `<img src="${ext.icon.replace(/"/g, "")}" alt="">` : "<span class='dot'></span>"}
-        <span class="nm"></span>
-        <button class="mini ghost" data-up="${i}" title="Subir">↑</button>
-        <button class="mini ghost danger" data-rm="${i}" title="Remover">✕</button></div>`;
-    }).join("") || `<p class="hint">Nenhuma extensão.</p>`;
-    box.querySelectorAll(".ext-row .nm").forEach((el, i) => { const ext = this.dock.exts.get(urls[i]); el.textContent = ext?.error ? `${ext?.name || urls[i]} — erro` : (ext?.name || urls[i]); });
-    box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const u = [...urls]; u.splice(+b.dataset.rm, 1); this.dock.saveUrls(u); });
-    box.querySelectorAll("[data-up]").forEach(b => b.onclick = () => { const i = +b.dataset.up; if (!i) return; const u = [...urls]; [u[i - 1], u[i]] = [u[i], u[i - 1]]; this.dock.saveUrls(u); });
+    const box = $("#ext-list"); if (!box || $("#ext-panel").hidden) return;
+    const list = this.dock.list();
+    const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    box.innerHTML = list.map((x, i) => {
+      const inf = this.dock.info(x.url) || (this.dock.peek(x.url), null);
+      const nome = inf?.name || x.url.replace(/^https?:\/\//, "").replace(/\/manifest\.json.*$/, "");
+      const erro = inf?.error;
+      return `<div class="ext-row${x.on ? "" : " off"}${erro ? " err" : ""}" title="${esc(x.url)}">
+        ${inf?.icon ? `<img src="${esc(inf.icon)}" alt="">` : "<span class='dot'></span>"}
+        <div class="ext-txt"><b>${esc(nome)}</b><small>${esc(erro ? erro : inf?.description || "")}</small></div>
+        <label class="sw" title="Ligada nesta mesa"><input type="checkbox" data-on="${i}" ${x.on ? "checked" : ""}><span>Na mesa</span></label>
+        <label class="sw" title="Os jogadores veem o botão desta extensão"><input type="checkbox" data-pl="${i}" ${x.players ? "checked" : ""} ${x.on ? "" : "disabled"}><span>Jogadores</span></label>
+        <div class="ext-ord"><button class="mini ghost" data-up="${i}" title="Subir" ${i ? "" : "disabled"}>↑</button>${this.dock.isCatalog(x.url) ? "" : `<button class="mini ghost danger" data-rm="${i}" title="Remover da lista">✕</button>`}</div>
+      </div>`;
+    }).join("");
+    const save = (fn) => { const l = this.dock.list(); fn(l); this.dock.saveList(l); };
+    box.querySelectorAll("[data-on]").forEach(c => c.onchange = () => save(l => { l[+c.dataset.on].on = c.checked; }));
+    box.querySelectorAll("[data-pl]").forEach(c => c.onchange = () => save(l => { l[+c.dataset.pl].players = c.checked; }));
+    box.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => save(l => { l.splice(+b.dataset.rm, 1); }));
+    box.querySelectorAll("[data-up]").forEach(b => b.onclick = () => save(l => { const i = +b.dataset.up; [l[i - 1], l[i]] = [l[i], l[i - 1]]; }));
   }
   addExtension() {
     let url = $("#ext-url").value.trim(); if (!url) return;
     if (!/^https?:\/\//.test(url)) url = "https://" + url;
     if (!/manifest\.json(\?.*)?$/.test(url)) url = url.replace(/\/?$/, "/manifest.json");
-    const urls = this.dock.urls();
-    if (!urls.includes(url)) this.dock.saveUrls([...urls, url]);
+    const list = this.dock.list();
+    if (!list.some(x => x.url === url)) this.dock.saveList([...list, { url, on: true, players: true }]);
     $("#ext-url").value = "";
   }
 

@@ -1,5 +1,5 @@
 // Extensões no estilo Owlbear: botões na doca, janela da ação, fundo sempre ativo, modais e popovers.
-import { EXT_LIST_ID, DEFAULT_EXTENSIONS } from "./obr-host.js";
+import { EXT_LIST_ID, CATALOG } from "./obr-host.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -24,11 +24,37 @@ export class Dock {
     this.net.onChange((ent, id) => { if (id === EXT_LIST_ID) this.sync(); });
   }
 
-  urls() {
+  // Lista da mesa: [{url, on, players}]. "on" = ligada na mesa; "players" = jogadores veem o botão.
+  // O que roda em segundo plano (sons, sussurros, barras no token) continua ligado para todos
+  // enquanto a extensão estiver na mesa, mesmo quando o botão é só do mestre.
+  list() {
     const e = this.net.get(EXT_LIST_ID);
-    return e ? (e.data.urls || []) : DEFAULT_EXTENSIONS;
+    const def = (u) => CATALOG.find(c => c.url === u);
+    let saved;
+    if (!e) saved = CATALOG.map(c => ({ ...c, on: true }));
+    else if (Array.isArray(e.data.list)) saved = e.data.list.map(x => ({ ...x }));
+    else saved = (e.data.urls || []).map(u => ({ url: u, on: true, players: def(u)?.players ?? true })); // formato antigo
+    for (const c of CATALOG) if (!saved.some(x => x.url === c.url)) saved.push({ ...c, on: true });
+    return saved;
   }
-  async saveUrls(urls) { await this.net.put({ id: EXT_LIST_ID, kind: "config", data: { urls } }); }
+  urls() { return this.list().filter(x => x.on).map(x => x.url); }
+  entry(url) { return this.list().find(x => x.url === url); }
+  isCatalog(url) { return CATALOG.some(c => c.url === url); }
+  visibleToMe(ext) { return this.app.isGM || !!this.entry(ext.url)?.players; }
+  async saveList(list) { await this.net.put({ id: EXT_LIST_ID, kind: "config", data: { list } }); }
+  async patch(url, change) { await this.saveList(this.list().map(x => (x.url === url ? { ...x, ...change } : x))); }
+  // carrega o manifesto de uma extensão desligada só para mostrar nome e ícone no painel
+  async peek(url) {
+    if (this.exts.has(url) || this._peeks?.has(url)) return this.exts.get(url) || this._peeks.get(url);
+    (this._peeks ??= new Map()).set(url, { url, name: "", icon: "" });
+    try {
+      const m = await (await fetch(url, { cache: "no-cache" })).json();
+      this._peeks.set(url, { url, name: m.name || m.action?.title || url, icon: m.action?.icon ? new URL(m.action.icon, url).href : "", description: m.description || "" });
+    } catch { this._peeks.set(url, { url, name: url, icon: "", error: "Não consegui carregar" }); }
+    this.app.renderExtManager?.();
+    return this._peeks.get(url);
+  }
+  info(url) { return this.exts.get(url) || this._peeks?.get(url) || null; }
 
   async sync() {
     const want = this.urls();
@@ -50,6 +76,7 @@ export class Dock {
       ext.manifest = m;
       ext.title = m.action?.title || m.name || url;
       ext.name = m.name || ext.title;
+      ext.description = m.description || "";
       ext.icon = m.action?.icon ? new URL(m.action.icon, url).href : "";
       ext.popover = m.action?.popover ? new URL(m.action.popover, url).href : "";
       ext.w = m.action?.width || 400; ext.h = m.action?.height || 600;
@@ -72,11 +99,14 @@ export class Dock {
   renderButtons() {
     this.dockEl.innerHTML = "";
     for (const ext of this.exts.values()) {
+      if (!this.visibleToMe(ext)) { if (ext.win) this.close(ext, true); continue; }
+      const hiddenFromPlayers = this.app.isGM && !this.entry(ext.url)?.players;
       const b = document.createElement("button");
-      b.className = "dock-btn" + (this.isOpen(ext) ? " on" : "") + (ext.error ? " err" : "");
-      b.title = ext.error || ext.title;
+      b.className = "dock-btn" + (this.isOpen(ext) ? " on" : "") + (ext.error ? " err" : "") + (hiddenFromPlayers ? " gm-only-ext" : "");
+      b.title = (ext.error || ext.title) + (hiddenFromPlayers ? " — só o mestre vê" : "");
       b.innerHTML = ext.icon ? `<img src="${esc(ext.icon)}" alt="">` : `<span>${esc((ext.title || "?").slice(0, 2))}</span>`;
       if (ext.badge) b.insertAdjacentHTML("beforeend", `<i class="badge" style="${ext.badgeColor ? `background:${esc(ext.badgeColor)}` : ""}">${esc(ext.badge)}</i>`);
+      if (hiddenFromPlayers) b.insertAdjacentHTML("beforeend", `<i class="lock" aria-hidden="true">🔒</i>`);
       b.onclick = () => (this.isOpen(ext) ? this.close(ext) : this.open(ext));
       this.dockEl.appendChild(b);
     }
@@ -86,7 +116,7 @@ export class Dock {
   isOpen(ext) { return !!ext?.win && !ext.win.el.hidden; }
   size(ext) { return ext?.win ? { w: ext.win.w, h: ext.win.h } : { w: ext?.w, h: ext?.h }; }
   open(ext) {
-    if (!ext || !ext.popover) return;
+    if (!ext || !ext.popover || !this.visibleToMe(ext)) return;
     if (!ext.win) {
       const el = document.createElement("div");
       el.className = "ext-win";

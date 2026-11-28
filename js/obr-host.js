@@ -5,11 +5,15 @@ import { uid } from "./net.js";
 
 export const LAYERS = ["MAP", "GRID", "DRAWING", "PROP", "MOUNT", "CHARACTER", "ATTACHMENT", "NOTE", "TEXT", "RULER", "FOG", "POINTER", "POST_PROCESS", "CONTROL", "POPOVER"];
 export const EXT_LIST_ID = "extensions";
-export const DEFAULT_EXTENSIONS = [
-  "https://pebarrosdenashor.github.io/fichas-ordem-paranormal/manifest.json",
-  "https://pebarrosdenashor.github.io/hexatombe/manifest.json",
-  "https://pebarrosdenashor.github.io/mestre-hexatombe/manifest.json",
+// Extensões do GitHub do Pedro que já vêm na Mesa. `players`: se os jogadores veem o botão.
+const GH = "https://pebarrosdenashor.github.io/";
+export const CATALOG = [
+  { url: GH + "fichas-ordem-paranormal/manifest.json", players: true },
+  { url: GH + "hexatombe/manifest.json", players: true },
+  { url: GH + "mestre-hexatombe/manifest.json", players: false },
+  { url: GH + "roteiro-hexatombe/manifest.json", players: false },
 ];
+export const DEFAULT_EXTENSIONS = CATALOG.map(c => c.url);
 const ROOM_META = "obr-room";
 const SCENE_META = "obr-scene";
 const clone = (o) => (o === undefined ? undefined : structuredClone(o));

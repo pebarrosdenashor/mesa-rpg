@@ -14,15 +14,23 @@ Mesa virtual feita sob medida para jogar com os amigos: mapa com grid, tokens, r
 
 ## Extensões do Owlbear Rodeo
 
-A Mesa roda extensões feitas para o Owlbear Rodeo **sem precisar mudar nada nelas**: ela fala o mesmo "idioma" do SDK do Owlbear (`@owlbear-rodeo/sdk`). Já vêm ativadas:
+A Mesa roda extensões feitas para o Owlbear Rodeo **sem precisar mudar nada nelas**: ela fala o mesmo "idioma" do SDK do Owlbear (`@owlbear-rodeo/sdk`). Já vêm na mesa:
 
-- **Fichas de Ordem Paranormal** — `pebarrosdenashor.github.io/fichas-ordem-paranormal`
-- **Hexatombe** — `pebarrosdenashor.github.io/hexatombe`
-- **Escudo do Mestre — Hexatombe** — `pebarrosdenashor.github.io/mestre-hexatombe`
+| Extensão | Jogadores veem o botão? |
+|---|---|
+| Fichas de Ordem Paranormal (`fichas-ordem-paranormal`) | sim |
+| Hexatombe (`hexatombe`) | sim |
+| Escudo do Mestre — Hexatombe (`mestre-hexatombe`) | não |
+| Roteiro do Hexatombe (`roteiro-hexatombe`) | não |
 
-Os ícones ficam na coluna à esquerda do mapa; cada um abre a extensão numa janela que dá para arrastar. As partes que rodam em segundo plano (barras de PV/PD no token, sons, sussurros, efeitos de crítico, sino) ficam sempre ligadas. Clique com o botão direito num token para ver as opções das extensões (ex.: "Vincular à ficha aberta").
+Os ícones ficam na coluna à esquerda do mapa; cada um abre a extensão numa janela que dá para arrastar. O mestre vê um 🔒 nos botões que os jogadores não veem.
 
-Para adicionar outra extensão do Owlbear: **⚙ Cena → Extensões**, cole o link do `manifest.json` e clique em *Adicionar*. A lista vale para a mesa inteira.
+**🧩 Extensões** (só o mestre), na barra de cima:
+- **Na mesa** — liga ou desliga a extensão para todo mundo.
+- **Jogadores** — se os jogadores veem o botão dela. O que a extensão faz em segundo plano (sons e sussurros do Escudo, barras de PV/PD no token, sino do Hexatombe, efeitos de crítico) continua funcionando para todos enquanto ela estiver na mesa.
+- ↑ muda a ordem; dá para colar o link do `manifest.json` de qualquer outra extensão do Owlbear.
+
+Clique com o botão direito num token para ver as opções das extensões (ex.: "Vincular à ficha aberta").
 
 O que a ponte cobre: jogador e grupo, metadados da sala e da cena, mensagens entre jogadores (broadcast), itens da cena e itens locais (formas, textos, rótulos, imagens, anexos que seguem o token), menus de clique direito, janelas modais e popovers, ação da extensão, avisos, viewport e grid. Ferramentas de desenho personalizadas (`OBR.tool`), névoa e upload de cenas do Owlbear ainda não são suportadas.
 

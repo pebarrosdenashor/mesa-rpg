@@ -50,6 +50,7 @@
       <button id="add-token" title="Adicionar token">＋ Token</button>
       <label class="btn gm-only" title="Enviar imagem do mapa">🗺 Mapa<input id="map-file" type="file" accept="image/*" hidden></label>
       <button id="scene-btn" class="gm-only" title="Grid e cena">⚙ Cena</button>
+      <button id="ext-btn" class="gm-only" title="Extensões da mesa">🧩 Extensões</button>
     </div>
     <div class="right">
       <div id="people"></div>
@@ -74,10 +75,14 @@
         <label>Cada quadrado vale<div class="row"><input type="number" data-k="unit" step="0.5" min="0"><input data-k="unitName" class="sm"></div></label>
         <label>Largura do mapa (px)<input type="number" data-k="mapW" min="100"></label>
         <label>Altura do mapa (px)<input type="number" data-k="mapH" min="100"></label>
-        <h4>Extensões</h4>
+      </div>
+
+      <div id="ext-panel" class="float ext-panel" hidden>
+        <div class="ext-head"><h4>Extensões</h4><button id="ext-panel-close" class="mini ghost" title="Fechar">✕</button></div>
+        <p class="hint">"Na mesa" liga a extensão para todos. "Jogadores" decide se eles veem o botão; o que ela faz em segundo plano (sons, sussurros, barras no token) continua funcionando para todos.</p>
         <div id="ext-list"></div>
-        <div class="row"><input id="ext-url" placeholder="link do manifest.json"><button id="ext-add">Adicionar</button></div>
-        <p class="hint">Aceita extensões do Owlbear Rodeo: cole o link do <code>manifest.json</code>. <button id="ext-reset" class="link">Restaurar as padrão</button></p>
+        <div class="row"><input id="ext-url" placeholder="link do manifest.json de outra extensão"><button id="ext-add">Adicionar</button></div>
+        <p class="hint">Aceita extensões do Owlbear Rodeo.</p>
       </div>
 
       <div id="tok-panel" class="float tok" hidden>

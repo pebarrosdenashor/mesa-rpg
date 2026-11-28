@@ -1,5 +1,5 @@
 // Extensões no estilo Owlbear: botões na doca, janela da ação, fundo sempre ativo, modais e popovers.
-import { EXT_LIST_ID, CATALOG } from "./obr-host.js?v=202611281210";
+import { EXT_LIST_ID, CATALOG } from "./obr-host.js?v=202611281216";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 

@@ -54,9 +54,21 @@ export class Board {
     this.dirty = true;
   }
 
-  fit() {
+  // área do "mundo": o mapa da Mesa somado às imagens que as extensões põem na camada de mapa
+  worldBounds() {
     const s = this.scene;
-    this.fitBounds({ min: { x: 0, y: 0 }, max: { x: s.mapW, y: s.mapH } }, 40, 2);
+    let x0 = 0, y0 = 0, x1 = s.mapW, y1 = s.mapH;
+    const maps = this.app.obr ? this.app.obr.sceneItems().filter(i => i.layer === "MAP" && i.type === "IMAGE") : [];
+    if (maps.length && !s.mapUrl) { x0 = Infinity; y0 = Infinity; x1 = -Infinity; y1 = -Infinity; }
+    for (const it of maps) {
+      const b = this.app.obr.bounds(it);
+      x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x0 + b.w); y1 = Math.max(y1, b.y0 + b.h);
+    }
+    return { x0, y0, x1, y1 };
+  }
+  fit() {
+    const w = this.worldBounds();
+    this.fitBounds({ min: { x: w.x0, y: w.y0 }, max: { x: w.x1, y: w.y1 } }, 40, 2);
   }
   fitBounds(b, pad = 40, maxZ = 3) {
     const w = Math.max(1, b.max.x - b.min.x), h = Math.max(1, b.max.y - b.min.y);
@@ -381,11 +393,11 @@ export class Board {
     g.fillStyle = "#0b0a0c"; g.fillRect(0, 0, this.w, this.h);
     g.setTransform(this.dpr * c.z, 0, 0, this.dpr * c.z, this.dpr * c.x, this.dpr * c.y);
 
+    const list = this.app.obr ? this.app.obr.renderList() : [];
+    const wb = this.worldBounds();
     const im = this.img(s.mapUrl);
     if (im) g.drawImage(im, 0, 0, s.mapW, s.mapH);
-    else { g.fillStyle = "#17151a"; g.fillRect(0, 0, s.mapW, s.mapH); }
-
-    const list = this.app.obr ? this.app.obr.renderList() : [];
+    else if (!list.some(o => o.it.layer === "MAP")) { g.fillStyle = "#17151a"; g.fillRect(0, 0, s.mapW, s.mapH); }
     this._attachSet = new Set(list.filter(o => o.it.attachedTo).map(o => o.it.attachedTo));
     const beforeGrid = list.filter(o => o.it.layer === "MAP");
     for (const o of beforeGrid) this._drawItem(g, o.it, gm);
@@ -393,8 +405,9 @@ export class Board {
     if (s.gridOn) {
       g.strokeStyle = s.gridColor; g.globalAlpha = s.gridAlpha; g.lineWidth = 1 / c.z;
       g.beginPath();
-      for (let x = 0; x <= s.mapW + 0.1; x += s.grid) { g.moveTo(x, 0); g.lineTo(x, s.mapH); }
-      for (let y = 0; y <= s.mapH + 0.1; y += s.grid) { g.moveTo(0, y); g.lineTo(s.mapW, y); }
+      const gx0 = Math.floor(wb.x0 / s.grid) * s.grid, gy0 = Math.floor(wb.y0 / s.grid) * s.grid;
+      for (let x = gx0; x <= wb.x1 + 0.1; x += s.grid) { g.moveTo(x, wb.y0); g.lineTo(x, wb.y1); }
+      for (let y = gy0; y <= wb.y1 + 0.1; y += s.grid) { g.moveTo(wb.x0, y); g.lineTo(wb.x1, y); }
       g.stroke(); g.globalAlpha = 1;
     }
 

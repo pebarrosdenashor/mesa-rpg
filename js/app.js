@@ -1,9 +1,9 @@
-import { Net, uid, online, serverConfigured, setLocalMode, shrinkImage } from "./net.js?v=202611281210";
-import { Board, SCENE_ID, DEFAULT_SCENE } from "./board.js?v=202611281210";
-import { Sheets } from "./sheets.js?v=202611281210";
-import { Chat } from "./chat.js?v=202611281210";
-import { ObrHost } from "./obr-host.js?v=202611281210";
-import { Dock } from "./dock.js?v=202611281210";
+import { Net, uid, online, serverConfigured, setLocalMode, shrinkImage } from "./net.js?v=202611281216";
+import { Board, SCENE_ID, DEFAULT_SCENE } from "./board.js?v=202611281216";
+import { Sheets } from "./sheets.js?v=202611281216";
+import { Chat } from "./chat.js?v=202611281216";
+import { ObrHost } from "./obr-host.js?v=202611281216";
+import { Dock } from "./dock.js?v=202611281216";
 
 const $ = (s) => document.querySelector(s);
 const COLORS = ["#e8c26a", "#d9534f", "#5bc0de", "#7bd389", "#c38bf0", "#f0a35b", "#f07fb3", "#9fb4ff"];
@@ -269,14 +269,15 @@ class App {
   async addToken(opts) {
     const s = this.board.scene;
     const c = this.board.toWorld(this.board.w / 2, this.board.h / 2);
-    let p = this.board.snap(Math.min(Math.max(c.x, 0), s.mapW), Math.min(Math.max(c.y, 0), s.mapH), 1);
+    const wb = this.board.worldBounds();
+    let p = this.board.snap(Math.min(Math.max(c.x, wb.x0), wb.x1), Math.min(Math.max(c.y, wb.y0), wb.y1), 1);
     // procura uma casa livre em espiral perto do centro da tela
     const taken = (q) => this.net.all("token").some(t => Math.abs(t.data.x - q.x) < 1 && Math.abs(t.data.y - q.y) < 1);
     for (let ring = 1, base = p; taken(p) && ring < 12; ring++) {
       const cand = [];
       for (let dx = -ring; dx <= ring; dx++) for (let dy = -ring; dy <= ring; dy++)
         if (Math.max(Math.abs(dx), Math.abs(dy)) === ring) cand.push({ x: base.x + dx * s.grid, y: base.y + dy * s.grid });
-      const free = cand.find(q => !taken(q) && q.x > 0 && q.y > 0 && q.x < s.mapW && q.y < s.mapH);
+      const free = cand.find(q => !taken(q) && q.x > wb.x0 && q.y > wb.y0 && q.x < wb.x1 && q.y < wb.y1);
       if (free) p = free;
     }
     const n = this.net.all("token").length + 1;

@@ -22,6 +22,9 @@ A Mesa roda extensões feitas para o Owlbear Rodeo **sem precisar mudar nada nel
 | Hexatombe (`hexatombe`) | sim |
 | Escudo do Mestre — Hexatombe (`mestre-hexatombe`) | não |
 | Roteiro do Hexatombe (`roteiro-hexatombe`) | não |
+| Mapa do Hexatombe (`hexatombe/mapa`) | sim |
+| Battlemaps do Hexatombe (`hexatombe/battlemaps`) | não |
+| Cutscenes do Hexatombe (`hexatombe/cutscene`) — abrem na tela de todos quando o mestre toca | não |
 
 Os ícones ficam na coluna à esquerda do mapa; cada um abre a extensão numa janela que dá para arrastar. O mestre vê um 🔒 nos botões que os jogadores não veem.
 

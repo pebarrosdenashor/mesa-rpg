@@ -1,7 +1,7 @@
 // Ponte compatível com o SDK do Owlbear Rodeo (@owlbear-rodeo/sdk 3.x).
 // As extensões rodam em iframes e conversam com a Mesa pelo mesmo protocolo de postMessage
 // que usam com o Owlbear, então o mesmo código funciona nos dois lugares sem alteração.
-import { uid } from "./net.js?v=202611281210";
+import { uid } from "./net.js?v=202611281216";
 
 export const LAYERS = ["MAP", "GRID", "DRAWING", "PROP", "MOUNT", "CHARACTER", "ATTACHMENT", "NOTE", "TEXT", "RULER", "FOG", "POINTER", "POST_PROCESS", "CONTROL", "POPOVER"];
 export const EXT_LIST_ID = "extensions";
@@ -12,6 +12,10 @@ export const CATALOG = [
   { url: GH + "hexatombe/manifest.json", players: true },
   { url: GH + "mestre-hexatombe/manifest.json", players: false },
   { url: GH + "roteiro-hexatombe/manifest.json", players: false },
+  // estas três moram dentro do repositório do Hexatombe, cada uma com seu manifest.json
+  { url: GH + "hexatombe/mapa/manifest.json", players: true },
+  { url: GH + "hexatombe/battlemaps/manifest.json", players: false },
+  { url: GH + "hexatombe/cutscene/manifest.json", players: false },
 ];
 export const DEFAULT_EXTENSIONS = CATALOG.map(c => c.url);
 const ROOM_META = "obr-room";

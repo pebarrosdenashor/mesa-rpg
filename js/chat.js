@@ -1,5 +1,5 @@
 // Chat e rolagens. Comandos: /r 1d20+5 texto  |  /gr 1d20 (rolagem secreta, só você e o mestre veem)
-import { roll, rollToHTML } from "./dice.js?v=202611281210";
+import { roll, rollToHTML } from "./dice.js?v=202611281216";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 

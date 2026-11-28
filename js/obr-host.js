@@ -1,7 +1,7 @@
 // Ponte compatível com o SDK do Owlbear Rodeo (@owlbear-rodeo/sdk 3.x).
 // As extensões rodam em iframes e conversam com a Mesa pelo mesmo protocolo de postMessage
 // que usam com o Owlbear, então o mesmo código funciona nos dois lugares sem alteração.
-import { uid } from "./net.js?v=202611281216";
+import { uid } from "./net.js?v=202611281332";
 
 export const LAYERS = ["MAP", "GRID", "DRAWING", "PROP", "MOUNT", "CHARACTER", "ATTACHMENT", "NOTE", "TEXT", "RULER", "FOG", "POINTER", "POST_PROCESS", "CONTROL", "POPOVER"];
 export const EXT_LIST_ID = "extensions";
@@ -19,7 +19,7 @@ export const CATALOG = [
 ];
 export const DEFAULT_EXTENSIONS = CATALOG.map(c => c.url);
 const ROOM_META = "obr-room";
-const SCENE_META = "obr-scene";
+const SCENE_META = "obr-scene"; // + ":" + id da cena (a primeira cena usa só "obr-scene")
 const clone = (o) => (o === undefined ? undefined : structuredClone(o));
 const getPath = (o, k) => (Array.isArray(k) ? k : [k]).reduce((v, p) => (v == null ? undefined : v[p]), o);
 const same = (a, b) => a === b || (a && b && typeof a === "object" && JSON.stringify(a) === JSON.stringify(b));
@@ -41,9 +41,22 @@ export class ObrHost {
     this.net.onChange((ent, id, kind) => {
       if (kind === "token" || kind === "item") this._changed("items");
       if (id === ROOM_META) this._changed("room");
-      if (id === SCENE_META) this._changed("scenemeta");
+      if (id === this.sceneMetaId()) this._changed("scenemeta");
       if (kind === "scene") this._changed("grid");
     });
+  }
+
+  sceneMetaId(sid = this.app.sceneId) { return sid === "scene" ? SCENE_META : `${SCENE_META}:${sid}`; }
+
+  // troca de cena: itens locais somem (como no Owlbear) e as extensões recebem "cena pronta" de novo
+  sceneChanged() {
+    this.local.clear();
+    this.selection = [];
+    for (const f of this.frames.values()) if (f.subs.has("ready")) this._post(f, "OBR_SCENE_EVENT_READY_CHANGE", { ready: false });
+    setTimeout(() => {
+      for (const f of this.frames.values()) if (f.subs.has("ready")) this._post(f, "OBR_SCENE_EVENT_READY_CHANGE", { ready: true });
+      ["items", "local", "scenemeta", "grid", "player"].forEach(w => this._changed(w));
+    }, 60);
   }
 
   // ---------------------------------------------------------------- jogador
@@ -92,14 +105,15 @@ export class ObrHost {
   }
   _public(it, lookup) {
     const out = { ...it, position: this._eff(it, lookup) };
-    delete out._ap; delete out._mesaOwner;
+    delete out._ap; delete out._mesaOwner; delete out._scene;
     return out;
   }
 
   sceneItems() {
     const raw = new Map();
-    for (const t of this.net.all("token")) raw.set(t.id, this.tokenItem(t));
-    for (const e of this.net.all("item")) raw.set(e.id, e.data);
+    const inScene = (e) => this.app.inScene(e);
+    for (const t of this.net.all("token")) if (inScene(t)) raw.set(t.id, this.tokenItem(t));
+    for (const e of this.net.all("item")) if (inScene(e)) raw.set(e.id, e.data);
     const lookup = (id) => { const p = raw.get(id); return p ? { position: this._eff(p, () => null) } : null; };
     return [...raw.values()].map(it => this._public(it, lookup));
   }
@@ -116,7 +130,7 @@ export class ObrHost {
   renderList() {
     const gm = this.app.isGM;
     const out = [];
-    const tokens = new Map(this.net.all("token").map(t => [t.id, t]));
+    const tokens = new Map(this.net.all("token").filter(t => this.app.inScene(t)).map(t => [t.id, t]));
     for (const it of this.sceneItems()) out.push({ it, token: tokens.get(it.id) || null, local: false });
     for (const it of this.localItems()) out.push({ it, token: null, local: true });
     const ids = new Set(out.map(o => o.it.id));
@@ -146,9 +160,11 @@ export class ObrHost {
       w = m.w * sx; h = m.h * sy;
       if (it.type === "LABEL") { x0 = p.x - w / 2; y0 = p.y - h - (it.style?.pointerHeight || 0); }
       else { x0 = p.x; y0 = p.y; }
-    } else if (Array.isArray(it.points) && it.points.length) {
-      const xs = it.points.map(q => q.x * sx + p.x), ys = it.points.map(q => q.y * sy + p.y);
-      x0 = Math.min(...xs); y0 = Math.min(...ys); w = Math.max(...xs) - x0; h = Math.max(...ys) - y0;
+    } else if ((Array.isArray(it.points) && it.points.length) || it.startPosition) {
+      const pts = it.points?.length ? it.points : [it.startPosition, it.endPosition || it.startPosition];
+      const pad = (it.style?.strokeWidth || 0) / 2;
+      const xs = pts.map(q => q.x * sx + p.x), ys = pts.map(q => q.y * sy + p.y);
+      x0 = Math.min(...xs) - pad; y0 = Math.min(...ys) - pad; w = Math.max(...xs) - x0 + pad; h = Math.max(...ys) - y0 + pad;
     } else { x0 = p.x; y0 = p.y; w = 0; h = 0; }
     return { x0, y0, w, h };
   }
@@ -165,7 +181,7 @@ export class ObrHost {
       it = clone(it);
       if (it.attachedTo) { const p = all.get(it.attachedTo); if (p) it._ap = { ...p.position }; }
       if (isLocal) this.local.set(it.id, it);
-      else await this.net.put({ id: it.id, kind: "item", data: it });
+      else { it._scene = this.app.sceneId; await this.net.put({ id: it.id, kind: "item", data: it }); }
     }
     if (isLocal) this._changed("local");
   }
@@ -288,7 +304,7 @@ export class ObrHost {
         if (q.has("items") && f.subs.has("items")) this._post(f, "OBR_SCENE_ITEMS_EVENT_CHANGE", { items: items ??= this.sceneItems() });
         if ((q.has("local") || q.has("items")) && f.subs.has("local")) this._post(f, "OBR_SCENE_LOCAL_EVENT_CHANGE", { items: local ??= this.localItems() });
         if (q.has("room") && f.subs.has("room")) this._post(f, "OBR_ROOM_METADATA_EVENT_CHANGE", { metadata: this.meta(ROOM_META) });
-        if (q.has("scenemeta") && f.subs.has("scenemeta")) this._post(f, "OBR_SCENE_METADATA_EVENT_CHANGE", { metadata: this.meta(SCENE_META) });
+        if (q.has("scenemeta") && f.subs.has("scenemeta")) this._post(f, "OBR_SCENE_METADATA_EVENT_CHANGE", { metadata: this.meta(this.sceneMetaId()) });
         if (q.has("player") && f.subs.has("player")) this._post(f, "OBR_PLAYER_EVENT_CHANGE", { player: this.player() });
         if (q.has("party") && f.subs.has("party")) this._post(f, "OBR_PARTY_EVENT_CHANGE", { players: this.party() });
         if (q.has("grid") && f.subs.has("grid")) this._post(f, "OBR_SCENE_GRID_EVENT_CHANGE", { grid: this.gridInfo() });
@@ -391,9 +407,10 @@ export class ObrHost {
 
       // cena
       case "OBR_SCENE_IS_READY": return { ready: true };
-      case "OBR_SCENE_READY_SUBSCRIBE": case "OBR_SCENE_READY_UNSUBSCRIBE": return;
-      case "OBR_SCENE_GET_METADATA": return { metadata: this.meta(SCENE_META) };
-      case "OBR_SCENE_SET_METADATA": await this.setMeta(SCENE_META, d.update); return;
+      case "OBR_SCENE_READY_SUBSCRIBE": f.subs.add("ready"); return;
+      case "OBR_SCENE_READY_UNSUBSCRIBE": f.subs.delete("ready"); return;
+      case "OBR_SCENE_GET_METADATA": return { metadata: this.meta(this.sceneMetaId()) };
+      case "OBR_SCENE_SET_METADATA": await this.setMeta(this.sceneMetaId(), d.update); return;
       case "OBR_SCENE_METADATA_SUBSCRIBE": f.subs.add("scenemeta"); return;
       case "OBR_SCENE_METADATA_UNSUBSCRIBE": f.subs.delete("scenemeta"); return;
 

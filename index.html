@@ -6,7 +6,7 @@
 <title>Mesa — RPG com os amigos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202611281216">
+<link rel="stylesheet" href="css/style.css?v=202611281332">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
 </head>
 <body>
@@ -15,7 +15,7 @@
 <main id="lobby">
   <div class="lobby-card">
     <h1>Mesa</h1>
-    <p class="tag-line">Sua mesa virtual de RPG. Mapa, tokens, dados e fichas — do seu jeito.</p>
+    <p class="tag-line">Sua mesa virtual de RPG. Cenas, mapas, tokens, névoa, desenhos, dados e extensões — do seu jeito.</p>
     <label class="field">Seu nome<input id="name" maxlength="24" placeholder="Como os outros vão te ver" autocomplete="nickname"></label>
     <div class="lobby-actions">
       <section>
@@ -42,20 +42,24 @@
     <div class="brand">Mesa <span class="code">#<span id="room-code"></span></span></div>
     <span id="role" class="role"></span>
     <span id="conn" class="conn"></span>
+    <button id="scene-name" class="scene-name" title="Cena aberta"></button>
     <div class="tools">
-      <button data-tool="move" class="on" title="Mover (arraste tokens; arraste o fundo para navegar)">✋ Mover</button>
-      <button data-tool="ruler" title="Régua (R)">📏 Régua</button>
+      <button data-tool="move" class="on" title="Mover e selecionar (V)">✋<span class="lbl"> Mover</span></button>
+      <button data-tool="ruler" title="Régua (R)">📏<span class="lbl"> Régua</span></button>
+      <button data-tool="draw" title="Desenhar (D)">✏️<span class="lbl"> Desenhar</span></button>
+      <button data-tool="fog" class="gm-only" title="Névoa de guerra (F)">🌫<span class="lbl"> Névoa</span></button>
       <button id="fit" title="Centralizar mapa">⤢</button>
       <span class="sep"></span>
-      <button id="add-token" title="Adicionar token">＋ Token</button>
-      <label class="btn gm-only" title="Enviar imagem do mapa">🗺 Mapa<input id="map-file" type="file" accept="image/*" hidden></label>
-      <button id="scene-btn" class="gm-only" title="Grid e cena">⚙ Cena</button>
-      <button id="ext-btn" class="gm-only" title="Extensões da mesa">🧩 Extensões</button>
+      <button id="add-token" title="Adicionar token">＋<span class="lbl"> Token</span></button>
+      <label class="btn gm-only" title="Pôr uma imagem de mapa na cena">🗺<span class="lbl"> Mapa</span><input id="map-file" type="file" accept="image/*" hidden></label>
+      <button id="scenes-btn" class="gm-only" title="Cenas da mesa">🎬<span class="lbl"> Cenas</span></button>
+      <button id="scene-btn" class="gm-only" title="Grid da cena">⚙<span class="lbl"> Grid</span></button>
+      <button id="ext-btn" class="gm-only" title="Extensões da mesa">🧩<span class="lbl"> Extensões</span></button>
     </div>
     <div class="right">
       <div id="people"></div>
       <button id="invite">Convidar</button>
-      <button id="gm-link" class="gm-only ghost" title="Para abrir como mestre em outro aparelho">Link de mestre</button>
+      <button id="gm-link" class="gm-only ghost" title="Para abrir como mestre em outro aparelho">🔑<span class="lbl"> Link de mestre</span></button>
       <button id="leave" class="ghost" title="Sair da mesa">Sair</button>
     </div>
   </header>
@@ -64,17 +68,74 @@
     <div class="stage">
       <canvas id="board"></canvas>
       <nav id="ext-dock" aria-label="Extensões"></nav>
-      <div class="help">Rodinha: zoom · arrastar fundo: mover · Shift+clique: ping · duplo clique: abrir ficha · Del: apagar (mestre)</div>
+      <div class="help">Rodinha: zoom · arrastar o fundo: navegar · clique no mapa: selecionar (mestre) · Shift+clique: ping · Del: apagar</div>
+
+      <div id="draw-bar" class="toolbar" hidden>
+        <div class="seg">
+          <button data-shape="pen" title="Lápis">✎</button><button data-shape="line" title="Linha (Shift: 45°)">╱</button>
+          <button data-shape="rect" title="Retângulo">▭</button><button data-shape="circle" title="Círculo / área com raio">◯</button>
+          <button data-shape="text" title="Texto">T</button><button data-shape="erase" title="Borracha">⌫</button>
+        </div>
+        <label class="mini-l" title="Cor"><input type="color" data-o="color"></label>
+        <label class="mini-l opt-width" title="Espessura">Traço <input type="range" data-o="width" min="1" max="24"></label>
+        <label class="mini-l opt-fill chk" title="Preencher"><input type="checkbox" data-o="fill"> Preencher</label>
+        <label class="mini-l opt-font" title="Tamanho do texto">Tamanho <input type="range" data-o="font" min="12" max="96"></label>
+        <span class="sep"></span>
+        <button class="mini ghost" data-clear-mine>Apagar meus</button>
+        <button class="mini ghost danger gm-only" data-clear-all>Apagar todos</button>
+      </div>
+
+      <div id="fog-bar" class="toolbar" hidden>
+        <div class="seg"><button data-fmode="hide">Esconder</button><button data-fmode="reveal">Revelar</button></div>
+        <div class="seg"><button data-fshape="rect">▭ Retângulo</button><button data-fshape="poly">⬠ Polígono</button></div>
+        <span class="sep"></span>
+        <button class="mini" data-fog-all>Cobrir tudo</button>
+        <button class="mini ghost" data-fog-undo>↶ Desfazer</button>
+        <button class="mini ghost danger" data-fog-clear>Limpar névoa</button>
+        <span class="fog-tip"></span>
+      </div>
+
+      <div id="scenes-panel" class="float scenes-panel" hidden>
+        <div class="ext-head"><h4>Cenas</h4><button class="mini ghost" data-close-panel title="Fechar">✕</button></div>
+        <p class="hint">Cada cena tem seus mapas, tokens, desenhos e névoa. Ao abrir uma cena, ela abre para todos.</p>
+        <div id="scenes-list"></div>
+        <button id="new-scene" class="primary">＋ Nova cena</button>
+      </div>
 
       <div id="scene-panel" class="float" hidden>
-        <h4>Cena</h4>
+        <div class="ext-head"><h4 id="scene-panel-title">Grid</h4><button class="mini ghost" data-close-panel title="Fechar">✕</button></div>
         <label>Tamanho do quadrado (px)<input type="number" data-k="grid" min="10" max="400"></label>
         <label class="chk"><input type="checkbox" data-k="gridOn"> Mostrar grid</label>
         <label>Cor do grid<input type="color" data-k="gridColor"></label>
         <label>Opacidade<input type="range" data-k="gridAlpha" min="0" max="1" step="0.02"></label>
         <label>Cada quadrado vale<div class="row"><input type="number" data-k="unit" step="0.5" min="0"><input data-k="unitName" class="sm"></div></label>
-        <label>Largura do mapa (px)<input type="number" data-k="mapW" min="100"></label>
-        <label>Altura do mapa (px)<input type="number" data-k="mapH" min="100"></label>
+        <p class="hint">Para alinhar o mapa ao grid, clique na imagem do mapa e arraste os cantos, ou digite quantos quadrados ela ocupa.</p>
+      </div>
+
+      <div id="item-panel" class="float tok" hidden>
+        <div class="ext-head"><h4>Item</h4><button class="mini ghost" data-close-panel title="Fechar">✕</button></div>
+        <label>Nome<input type="text" data-i="name" maxlength="40"></label>
+        <div class="size-row">
+          <div class="row">
+            <label>Largura (quadrados)<input type="number" data-i="wq" step="0.5" min="0.5"></label>
+            <label>Altura (quadrados)<input type="number" data-i="hq" step="0.5" min="0.5"></label>
+          </div>
+          <label class="chk"><input type="checkbox" data-i="keep" checked> Manter proporção</label>
+        </div>
+        <p class="hint">Arraste os cantos para redimensionar (Shift solta a proporção).</p>
+        <div class="row">
+          <button data-snap class="ghost">Encaixar no grid</button>
+          <button data-fitview class="ghost">Centralizar</button>
+        </div>
+        <div class="gm-row">
+          <label class="chk"><input type="checkbox" data-i="locked"> Travado (não move nem redimensiona)</label>
+          <label class="chk"><input type="checkbox" data-i="visible"> Escondido dos jogadores</label>
+        </div>
+        <div class="row">
+          <button data-front class="ghost">Trazer p/ frente</button>
+          <button data-back class="ghost">Enviar p/ trás</button>
+          <button data-del class="danger">Apagar</button>
+        </div>
       </div>
 
       <div id="ext-panel" class="float ext-panel" hidden>
@@ -92,14 +153,12 @@
           <label>Cor<input type="color" data-k="color"></label>
           <label>Tamanho<select data-k="size"><option value="1">1×1</option><option value="2">2×2</option><option value="3">3×3</option><option value="4">4×4</option></select></label>
         </div>
-        <label>Ficha ligada<select data-k="sheetId"></select></label>
         <div class="row">
           <label class="btn">Imagem<input id="tok-file" type="file" accept="image/*" hidden></label>
           <button data-clear-img class="ghost">Sem imagem</button>
-          <button data-open-sheet>Abrir ficha</button>
         </div>
         <label class="chk gm-only"><input type="checkbox" data-k="hidden"> Escondido dos jogadores</label>
-        <label class="chk gm-only"><input type="checkbox" data-k="hideHp"> Esconder vida dos jogadores</label>
+        <p class="hint">Fichas: use a extensão de Ordem Paranormal (clique direito no token → Vincular à ficha aberta).</p>
         <div class="row">
           <button data-front class="ghost">Trazer p/ frente</button>
           <button data-back class="ghost">Enviar p/ trás</button>
@@ -111,7 +170,7 @@
     </div>
 
     <aside class="side">
-      <nav class="tabs"><button class="on" data-tab="tab-chat">Chat & Dados</button><button data-tab="tab-sheets">Fichas</button></nav>
+      <nav class="tabs"><span class="tab-title">Chat & Dados</span></nav>
       <section id="tab-chat" class="tab">
         <div id="chat-log"></div>
         <div class="dice-row">
@@ -128,23 +187,13 @@
           <button id="clear-chat" class="ghost mini">Limpar chat</button>
         </div>
       </section>
-      <section id="tab-sheets" class="tab" hidden>
-        <div class="sheet-actions"><button id="new-sheet" class="primary">＋ Nova ficha</button><button id="new-npc">＋ NPC</button></div>
-        <div id="sheet-list"></div>
-      </section>
     </aside>
   </div>
 
-  <div id="sheet-modal" class="modal" hidden>
-    <div class="modal-box">
-      <button id="sheet-close" class="close" title="Fechar">✕</button>
-      <div id="sheet-body"></div>
-    </div>
-  </div>
 </div>
 
 <div id="ctx-menu" hidden></div>
 <div id="ext-bg" aria-hidden="true"></div>
-<script type="module" src="js/app.js?v=202611281216"></script>
+<script type="module" src="js/app.js?v=202611281332"></script>
 </body>
 </html>

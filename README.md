@@ -4,13 +4,16 @@ Mesa virtual feita sob medida para jogar com os amigos: mapa com grid, tokens, r
 
 ## O que já faz
 
-- **Mesas com código**: o mestre cria a mesa e manda o link de convite. O "link de mestre" abre a mesa como mestre em outro aparelho.
-- **Mapa**: envie qualquer imagem como mapa, ajuste o tamanho do quadrado, cor e opacidade do grid e quanto vale cada quadrado (1,5 m por padrão).
-- **Tokens**: arrastar com encaixe no grid (todos veem o movimento ao vivo), cor, imagem, tamanho 1×1 a 4×4, ligação com ficha (mostra barra de vida), tokens escondidos dos jogadores, trazer para frente / enviar para trás.
+- **Mesas com código**: o mestre cria a mesa e manda o link de convite. O "link de mestre" (🔑) abre a mesa como mestre em outro aparelho.
+- **Cenas** (🎬, mestre): cada cena tem seus mapas, tokens, desenhos e névoa. Crie, renomeie, duplique, reordene e apague. Ao abrir uma cena, ela abre para todos.
+- **Mapa** (🗺, mestre): a imagem entra na cena como um item da camada de mapa. Clique nela para selecionar; arraste os cantos para redimensionar (Shift solta a proporção), digite quantos quadrados ela ocupa, encaixe no grid, trave, esconda dos jogadores ou apague (Delete). Arrastar o mapa sem selecionar só navega.
+- **Grid** (⚙): tamanho do quadrado, cor, opacidade e quanto vale cada quadrado (1,5 m por padrão).
+- **Tokens**: arrastar com encaixe no grid (todos veem ao vivo), cor, imagem, tamanho 1×1 a 4×4, escondidos dos jogadores, ordem.
+- **Desenho** (✏️, todos; tecla D): lápis, linha (Shift: 45°), retângulo, círculo com o raio em metros (áreas de efeito), texto e borracha; cor, espessura e preenchimento. Cada um apaga os próprios desenhos; o mestre apaga qualquer um.
+- **Névoa de guerra** (🌫, mestre; tecla F): esconder ou revelar com retângulo ou polígono, "Cobrir tudo", desfazer e limpar. Os jogadores veem preto; o mestre vê translúcido.
 - **Régua** (tecla R) visível para todos, **ping** com Shift+clique.
-- **Dados**: notação `1d20+5`, `3d20kh1` (mantém o maior), `2d20kl1` (mantém o menor), somas como `2d6+1d4-1`. No chat: `/r 1d20+3 Luta` ou `/gr 1d20` para rolagem secreta (só você e o mestre veem).
-- **Fichas Ordem Paranormal**: atributos, PV/PE/SAN com botões +/−, NEX, defesa, todas as perícias com grau de treino, ataques (teste + dano), habilidades, inventário e anotações. Clicar num atributo ou perícia rola o teste do jeito do sistema (nº de d20 = atributo, fica com o maior; atributo 0 rola 2d20 e fica com o menor).
-- **Permissões**: cada jogador vê e edita só a própria ficha e move só os próprios tokens; o mestre vê e controla tudo, cria NPCs, troca o dono de fichas e pode deixar uma ficha visível a todos.
+- **Dados e chat**: `1d20+5`, `3d20kh1`, `2d20kl1`, `2d6+1d4-1`; `/r 1d20+3 Luta` ou `/gr 1d20` para rolagem secreta (só você e o mestre veem).
+- **Fichas**: pela extensão de Ordem Paranormal (abaixo).
 
 ## Extensões do Owlbear Rodeo
 

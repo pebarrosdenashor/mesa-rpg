@@ -1,7 +1,7 @@
 // Camada de sincronização. Tudo na mesa é uma "entidade": {id, kind, data}.
 // kinds: scene, token, sheet, msg.
 // Modo online: Supabase (tabela `entities` + Realtime). Modo local: BroadcastChannel + localStorage.
-import { SUPABASE_URL, SUPABASE_ANON_KEY, STORAGE_BUCKET } from "./config.js?v=202611281216";
+import { SUPABASE_URL, SUPABASE_ANON_KEY, STORAGE_BUCKET } from "./config.js?v=202611281332";
 
 // Servidor configurado em config.js. Mesmo com ele configurado, dá para jogar em modo local
 // (sem internet/servidor): marcando a opção no lobby ou abrindo o site com ?local no fim do link.

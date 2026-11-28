@@ -1,7 +1,7 @@
 // Ponte compatível com o SDK do Owlbear Rodeo (@owlbear-rodeo/sdk 3.x).
 // As extensões rodam em iframes e conversam com a Mesa pelo mesmo protocolo de postMessage
 // que usam com o Owlbear, então o mesmo código funciona nos dois lugares sem alteração.
-import { uid } from "./net.js";
+import { uid } from "./net.js?v=202611281210";
 
 export const LAYERS = ["MAP", "GRID", "DRAWING", "PROP", "MOUNT", "CHARACTER", "ATTACHMENT", "NOTE", "TEXT", "RULER", "FOG", "POINTER", "POST_PROCESS", "CONTROL", "POPOVER"];
 export const EXT_LIST_ID = "extensions";

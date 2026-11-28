@@ -1,5 +1,5 @@
 // Fichas no modelo Ordem Paranormal. Cada jogador vê as próprias; o mestre vê e edita todas.
-import { opTestExpr } from "./dice.js";
+import { opTestExpr } from "./dice.js?v=202611281210";
 
 export const ATRIBUTOS = ["AGI", "FOR", "INT", "PRE", "VIG"];
 export const TREINO = [["Destreinado", 0], ["Treinado", 5], ["Veterano", 10], ["Expert", 15]];

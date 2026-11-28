@@ -88,3 +88,7 @@ supabase/schema.sql banco de dados
 ```
 
 Tudo na mesa é uma "entidade" (`scene`, `token`, `sheet`, `msg`) guardada numa única tabela, então acrescentar coisas novas (iniciativa, névoa de guerra, desenhos, outros sistemas de ficha) é criar um novo tipo de entidade.
+
+## Publicar uma atualização
+
+Antes de enviar mudanças para o GitHub, rode `sh tools/versao.sh`. Ele carimba uma versão nova nos links dos arquivos `.js` e `.css`, para o navegador dos jogadores não continuar usando arquivos antigos guardados.

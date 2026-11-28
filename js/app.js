@@ -1,9 +1,9 @@
-import { Net, uid, online, serverConfigured, setLocalMode, shrinkImage } from "./net.js";
-import { Board, SCENE_ID, DEFAULT_SCENE } from "./board.js";
-import { Sheets } from "./sheets.js";
-import { Chat } from "./chat.js";
-import { ObrHost } from "./obr-host.js";
-import { Dock } from "./dock.js";
+import { Net, uid, online, serverConfigured, setLocalMode, shrinkImage } from "./net.js?v=202611281210";
+import { Board, SCENE_ID, DEFAULT_SCENE } from "./board.js?v=202611281210";
+import { Sheets } from "./sheets.js?v=202611281210";
+import { Chat } from "./chat.js?v=202611281210";
+import { ObrHost } from "./obr-host.js?v=202611281210";
+import { Dock } from "./dock.js?v=202611281210";
 
 const $ = (s) => document.querySelector(s);
 const COLORS = ["#e8c26a", "#d9534f", "#5bc0de", "#7bd389", "#c38bf0", "#f0a35b", "#f07fb3", "#9fb4ff"];
@@ -141,8 +141,11 @@ class App {
     $("#gm-link").onclick = () => this._copy(`${location.origin}${location.pathname}#sala=${this.room}&mestre=${this.gmKey}`, "Link de mestre copiado. Não compartilhe com jogadores!");
     $("#add-token").onclick = () => this.addToken({});
     $("#map-file").onchange = (e) => this._uploadMap(e.target.files[0]);
-    $("#scene-btn").onclick = () => { $("#scene-panel").hidden = !$("#scene-panel").hidden; $("#ext-panel").hidden = true; this._renderScenePanel(); };
-    $("#ext-btn").onclick = () => { $("#ext-panel").hidden = !$("#ext-panel").hidden; $("#scene-panel").hidden = true; this.renderExtManager(); };
+    // painéis flutuantes sempre abrem na frente das janelas das extensões
+    const front = (el) => { if (!el.hidden) el.style.zIndex = String(++this.dock.z); };
+    $("#scene-btn").onclick = () => { $("#scene-panel").hidden = !$("#scene-panel").hidden; $("#ext-panel").hidden = true; front($("#scene-panel")); this._renderScenePanel(); };
+    $("#ext-btn").onclick = () => { $("#ext-panel").hidden = !$("#ext-panel").hidden; $("#scene-panel").hidden = true; front($("#ext-panel")); this.renderExtManager(); };
+    for (const id of ["#scene-panel", "#ext-panel", "#tok-panel"]) $(id).addEventListener("pointerdown", () => { $(id).style.zIndex = String(++this.dock.z); });
     $("#ext-panel-close").onclick = () => { $("#ext-panel").hidden = true; };
     $("#scene-panel").addEventListener("input", (e) => this._sceneInput(e));
     document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
@@ -321,6 +324,7 @@ class App {
     const panel = $("#tok-panel");
     const t = id && this.net.get(id);
     if (!t || t.kind !== "token" || !this.canEditToken(t)) { panel.hidden = true; return; }
+    if (panel.hidden) panel.style.zIndex = String(++this.dock.z);
     panel.hidden = false;
     const d = t.data;
     const sheets = this.sheets.visible();
